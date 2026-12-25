@@ -21,6 +21,8 @@ fn letters(t: *T) {
     slug(t, "Ankara'da", "ankarada")
     // By their bytes: c with U+0327, g with U+0306 and i with U+0307 are what macOS writes in file names.
     slug(t, "c\xcc\xa7ag\xcc\x86 I\xcc\x87l", "cag-il")
+    // U+200B, U+FEFF and U+00AD take no space, so they part nothing.
+    slug(t, "a\xe2\x80\x8bb\xef\xbb\xbfc\xc2\xadd", "abcd")
     slug(t, "Straße Łódź Ærø Þór", "strasse-lodz-aero-thor")
     slug(t, "Привет, объявление Щука", "privet-obyavlenie-shchuka")
     slug(t, "Київ Їжак", "kiyiv-yizhak")
