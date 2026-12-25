@@ -1,0 +1,62 @@
+// Text in ASCII letters: "Çok Güzel Yazı" is "Cok Guzel Yazi", "Привет" is "Privet".
+from "std" import Option, String, utf8Decode
+from "table" import SPELLINGS
+
+/// One character of a text: its code point and its bytes.
+export struct Char {
+    cp: u32
+    text: str
+}
+
+/// The character at `s[at..]`; an invalid byte is U+FFFD and one byte long.
+export fn charAt(s: str, at: usize) -> Char {
+    local n: usize = 0
+    local cp = utf8Decode(s[at..].ptr, s.len - at, &n)
+    if cp < 0 || n == 0 { return Char { cp: 0xfffd, text: s[at..at + 1] } }
+    return Char { cp: cp as u32, text: s[at..at + n] }
+}
+
+/// The ASCII spelling of a letter outside ASCII, None for a character that has none.
+export fn spelling(cp: u32) -> Option<str> {
+    local low: usize = 0
+    local high = SPELLINGS.len
+    while low < high {
+        local middle = (low + high) / 2
+        if SPELLINGS[middle].cp < cp { low = middle + 1 } else { high = middle }
+    }
+    if low < SPELLINGS.len && SPELLINGS[low].cp == cp { return Option.Some(SPELLINGS[low].ascii) }
+    return Option.None
+}
+
+/// `ae`, `oe` or `ue` for a German umlaut, else `spelling`.
+export fn germanSpelling(cp: u32) -> Option<str> {
+    switch cp {
+        case 0xe4 { return Option.Some("ae") }
+        case 0xf6 { return Option.Some("oe") }
+        case 0xfc { return Option.Some("ue") }
+        case 0xc4 { return Option.Some("Ae") }
+        case 0xd6 { return Option.Some("Oe") }
+        case 0xdc { return Option.Some("Ue") }
+        default { return spelling(cp) }
+    }
+}
+
+/// Whether `cp` only changes or joins the characters around it: a combining mark (so `c` with U+0327 is read like `ç`), a
+/// variation selector, the soft hyphen, a zero-width character.
+export fn isInvisible(cp: u32) -> bool {
+    return (cp >= 0x300 && cp <= 0x36f) || (cp >= 0xfe00 && cp <= 0xfe0f) || cp == 0xad
+        || (cp >= 0x200b && cp <= 0x200d) || cp == 0x2060 || cp == 0xfeff
+}
+
+/// `s` with its Latin, Greek and Cyrillic letters in ASCII and its combining marks left out. Everything else stays.
+export fn transliterate(s: str) -> String {
+    local out = String()
+    local at: usize = 0
+    while at < s.len {
+        local char = charAt(s, at)
+        at += char.text.len
+        if char.cp >= 0x80 && isInvisible(char.cp) { continue }
+        out.append(char.cp < 0x80 ? char.text : spelling(char.cp).unwrapOr(char.text))
+    }
+    return out
+}

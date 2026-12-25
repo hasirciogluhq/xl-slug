@@ -1,0 +1,19 @@
+// The examples of README.md; test/demo.out holds what this prints.
+from "std" import println
+from "../index" import slugify, defaultOptions, isSlug, uniqueSlug, transliterate
+
+@entry fn main() -> i32 {
+    println("{}", &slugify("Çok Güzel Yazı!"))
+    println("{}", &slugify("Привет, мир"))
+
+    local options = defaultOptions()
+    options.separator = "_"
+    options.maxLength = 12
+    options.german = true
+    println("{}", &slugify("Schöne Grüße aus Köln", options))
+
+    println("{}", &uniqueSlug("yazi", |s: str| s == "yazi" || s == "yazi-2"))
+    println("{} {}", isSlug("cok-guzel"), isSlug("Çok Güzel"))
+    println("{}", &transliterate("Şöyle bir Ελλάδα"))
+    return 0
+}

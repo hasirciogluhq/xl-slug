@@ -1,0 +1,80 @@
+// Slugs: the readable part of a URL, made of ASCII letters, digits and a separator.
+from "std" import Option, String, isAlnum, toLower, fmtAppend
+from "transliterate" import charAt, spelling, germanSpelling, isInvisible
+
+/// How `slugify` writes. Start from `defaultOptions()` and change what differs.
+export struct SlugOptions {
+    separator: str          // between words
+    lower: bool             // in lower case
+    maxLength: usize        // the longest slug in bytes, 0 for any
+    german: bool            // ä, ö, ü as ae, oe, ue instead of a, o, u
+}
+
+/// Lower case words joined by `-`, of any length.
+export fn defaultOptions() -> SlugOptions {
+    return SlugOptions { separator: "-", lower: true, maxLength: 0, german: false }
+}
+
+/// `s` as a slug: `Çok Güzel Yazı!` is `cok-guzel-yazi`. An apostrophe joins (`don't` is `dont`), every other character without
+/// an ASCII spelling parts two words. Empty when nothing of `s` can be written.
+export fn slugify(s: str) -> String {
+    return slugify(s, defaultOptions())
+}
+
+/// `slugify` with options.
+export fn slugify(s: str, options: SlugOptions) -> String {
+    local out = String()
+    local whole: usize = 0              // the length of the words that are complete
+    local gap = false
+    local at: usize = 0
+    while at < s.len {
+        local char = charAt(s, at)
+        at += char.text.len
+        if isApostrophe(char.cp) || isInvisible(char.cp) { continue }
+        local ascii: Option<str> = Option.None
+        if char.cp >= 0x80 { ascii = options.german ? germanSpelling(char.cp) : spelling(char.cp) }
+        else if isAlnum(char.cp as u8) { ascii = Option.Some(char.text) }
+        if ascii.isNone() {
+            gap = true
+            continue
+        }
+        local text = ascii.unwrap()
+        if text.len == 0 { continue }
+        if gap && out.length() > 0 {
+            whole = out.length()
+            out.append(options.separator)
+        }
+        gap = false
+        for b in text { out.push(options.lower ? toLower(b) : b) }
+        if options.maxLength > 0 && out.length() > options.maxLength {
+            // The word that does not fit is left out; a first word that is too long is cut.
+            return out.slice(0, whole > 0 ? whole : options.maxLength)
+        }
+    }
+    return out
+}
+
+fn isApostrophe(cp: u32) -> bool {
+    return cp == 0x27 || cp == 0x2018 || cp == 0x2019 || cp == 0x2bc
+}
+
+/// Whether `s` is a slug as `slugify` writes it by default: lower case ASCII letters and digits in words joined by single `-`.
+export fn isSlug(s: str) -> bool {
+    local word = false
+    for b in s {
+        if b == b'-' && !word { return false }
+        if b != b'-' && (!isAlnum(b) || toLower(b) != b) { return false }
+        word = b != b'-'
+    }
+    return word
+}
+
+/// `slug`, or the first of `slug-2`, `slug-3`, ... for which `taken` says false.
+export fn uniqueSlug<F>(slug: str, taken: F) -> String {
+    local out = String(slug)
+    for local n: u64 = 2; taken(out.asStr()); n++ {
+        out = String(slug)
+        fmtAppend(&out, "-{}", n)
+    }
+    return out
+}

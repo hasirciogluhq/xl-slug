@@ -1,0 +1,3 @@
+// xl-slug: URL slugs, and the transliteration to ASCII under them.
+export { SlugOptions, defaultOptions, slugify, isSlug, uniqueSlug } from "slug"
+export { transliterate } from "transliterate"

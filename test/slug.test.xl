@@ -1,0 +1,84 @@
+// Unit tests: slugs and transliteration.
+from "std" import String, Suite, T, suiteInit, test, suiteRun, expectEqStr, expectTrue, expectFalse
+from "../index" import slugify, defaultOptions, isSlug, uniqueSlug, transliterate
+
+fn slug(t: *T, s: str, want: str) {
+    expectEqStr(t, slugify(s).asStr(), want)
+}
+
+fn words(t: *T) {
+    slug(t, "Hello, World!", "hello-world")
+    slug(t, "  --a__b  c-- ", "a-b-c")
+    slug(t, "xl 1.0.0", "xl-1-0-0")
+    slug(t, "Don't stop, it’s fine", "dont-stop-its-fine")
+    slug(t, "", "")
+    slug(t, "!?", "")
+}
+
+fn letters(t: *T) {
+    slug(t, "Çok Güzel Yazı", "cok-guzel-yazi")
+    slug(t, "IĞDIR İĞNE ŞÖFÖR ÜÇ ığüşöç", "igdir-igne-sofor-uc-igusoc")
+    slug(t, "Ankara'da", "ankarada")
+    // By their bytes: c with U+0327, g with U+0306 and i with U+0307 are what macOS writes in file names.
+    slug(t, "c\xcc\xa7ag\xcc\x86 I\xcc\x87l", "cag-il")
+    slug(t, "Straße Łódź Ærø Þór", "strasse-lodz-aero-thor")
+    slug(t, "Привет, объявление Щука", "privet-obyavlenie-shchuka")
+    slug(t, "Київ Їжак", "kiyiv-yizhak")
+    slug(t, "Αθήνα Ψωμί", "athina-psomi")
+    slug(t, "Tiếng Việt", "tieng-viet")
+    slug(t, "ﬁn ＡＢＣ x²", "fin-abc-x2")
+    slug(t, "a 日本 b 🙂", "a-b")
+    slug(t, "a\xffb", "a-b")
+}
+
+fn options(t: *T) {
+    local o = defaultOptions()
+    o.separator = "_"
+    o.lower = false
+    o.german = true
+    expectEqStr(t, slugify("Über schöne Bären", o).asStr(), "Ueber_schoene_Baeren")
+    o = defaultOptions()
+    o.maxLength = 9
+    expectEqStr(t, slugify("cok guzel yazi", o).asStr(), "cok-guzel")
+    o.maxLength = 8
+    expectEqStr(t, slugify("cok guzel yazi", o).asStr(), "cok")
+    o.maxLength = 4
+    expectEqStr(t, slugify("cok guzel", o).asStr(), "cok")
+    o.maxLength = 2
+    expectEqStr(t, slugify("cok guzel", o).asStr(), "co")
+}
+
+fn checking(t: *T) {
+    expectTrue(t, isSlug("a"))
+    expectTrue(t, isSlug("cok-guzel-2"))
+    expectFalse(t, isSlug(""))
+    expectFalse(t, isSlug("-a"))
+    expectFalse(t, isSlug("a-"))
+    expectFalse(t, isSlug("a--b"))
+    expectFalse(t, isSlug("A"))
+    expectFalse(t, isSlug("ç"))
+}
+
+fn unique(t: *T) {
+    expectEqStr(t, uniqueSlug("yazi", |s: str| false).asStr(), "yazi")
+    expectEqStr(t, uniqueSlug("yazi", |s: str| s == "yazi" || s == "yazi-2").asStr(), "yazi-3")
+    expectEqStr(t, uniqueSlug("yazi", |s: str| s.len < 7).asStr(), "yazi-10")
+}
+
+fn ascii(t: *T) {
+    expectEqStr(t, transliterate("Çok Güzel Yazı!").asStr(), "Cok Guzel Yazi!")
+    expectEqStr(t, transliterate("Щука ẞ 日本").asStr(), "Shchuka SS 日本")
+    expectEqStr(t, transliterate("").asStr(), "")
+}
+
+@entry fn main() -> i32 {
+    local s = Suite { }
+    suiteInit(&s)
+    test(&s, "words", words)
+    test(&s, "letters", letters)
+    test(&s, "options", options)
+    test(&s, "isSlug", checking)
+    test(&s, "uniqueSlug", unique)
+    test(&s, "transliterate", ascii)
+    return suiteRun(&s)
+}
