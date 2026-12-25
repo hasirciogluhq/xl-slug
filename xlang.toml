@@ -1,0 +1,5 @@
+[package]
+name = "xl-slug"
+description = "URL slugs and ASCII transliteration"
+
+[dependencies]
