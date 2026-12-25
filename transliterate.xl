@@ -44,8 +44,8 @@ export fn germanSpelling(cp: u32) -> Option<str> {
 /// Whether `cp` only changes or joins the characters around it: a combining mark (so `c` with U+0327 is read like `ç`), a
 /// variation selector, the soft hyphen, a zero-width character.
 export fn isInvisible(cp: u32) -> bool {
-    return (cp >= 0x300 && cp <= 0x36f) || (cp >= 0xfe00 && cp <= 0xfe0f) || cp == 0xad
-        || (cp >= 0x200b && cp <= 0x200d) || cp == 0x2060 || cp == 0xfeff
+    return (cp >= 0x300 && cp <= 0x36f) || (cp >= 0xfe00 && cp <= 0xfe0f) || cp == 0xad ||
+        (cp >= 0x200b && cp <= 0x200d) || cp == 0x2060 || cp == 0xfeff
 }
 
 /// `s` with its Latin, Greek and Cyrillic letters in ASCII and its combining marks left out. Everything else stays.
