@@ -1,6 +1,6 @@
 // Unit tests: slugs and transliteration.
 from "std" import String, Suite, T, suiteInit, test, suiteRun, expectEqStr, expectTrue, expectFalse
-from "../index" import slugify, defaultOptions, isSlug, uniqueSlug, transliterate
+from "../src/index" import slugify, defaultOptions, isSlug, uniqueSlug, transliterate
 
 fn slug(t: *T, s: str, want: str) {
     expectEqStr(t, slugify(s).asStr(), want)

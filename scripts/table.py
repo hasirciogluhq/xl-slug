@@ -38,7 +38,7 @@ for first, last in RANGES:
             table[cp] = plain
 
 rows = [f'Spelling {{ cp: {cp:#06x}, ascii: "{table[cp]}" }}' for cp in sorted(table)]
-with open("table.xl", "w", newline="\n") as out:
+with open("src/table.xl", "w", newline="\n") as out:
     out.write("// The ASCII spelling of Latin, Greek and Cyrillic letters, in code point order. Written by scripts/table.py.\n\n")
     out.write("export struct Spelling { cp: u32, ascii: str }\n\n")
     out.write(f"export const SPELLINGS: [Spelling; {len(rows)}] = [\n")
