@@ -1,6 +1,6 @@
 // The examples of README.md; test/demo.out holds what this prints.
 from "std" import println
-from "../index" import slugify, defaultOptions, isSlug, uniqueSlug, transliterate
+from "../src/index" import slugify, defaultOptions, isSlug, uniqueSlug, transliterate
 
 @entry fn main() -> i32 {
     println("{}", &slugify("Çok Güzel Yazı!"))
